@@ -26,7 +26,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# 共用單一 WebDriver 實例，避免每個請求都開一顆新的 Chrome（記憶體有限的環境很容易被 OOM）
+# scraper 的 driver 在每次爬取前都會重開一顆全新的 Chrome（見 scraper.restart_driver），
+# 避免同一顆 Chrome 連續爬多個頁面時記憶體疊加、在記憶體有限的環境被 OOM Kill
 scraper: AppScraper = None
 # Selenium 的 driver 不是併發安全的，用 Lock 把所有爬取請求序列化
 scraper_lock = asyncio.Lock()
