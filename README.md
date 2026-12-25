@@ -15,6 +15,7 @@
 4. [專案結構](#專案結構)
 5. [故障排除](#故障排除)
 6. [測試指南](#測試指南)
+7. [更新紀錄](#更新紀錄)
 
 ## 功能特點
 
@@ -256,6 +257,26 @@ curl -X POST http://localhost:8000/scrape/ios \
 ```bash
 python test_api.py
 ```
+
+## 更新紀錄
+
+### 本次（repo 體檢）修改
+
+- **移除 Dockerfile 中多餘的 Xvfb 虛擬顯示器設定**：Chrome 本來就以 `--headless` 執行，不需要虛擬顯示器，Xvfb 相關的 apt 套件、`DISPLAY` 環境變數、啟動腳本整個容器生命週期都在空耗記憶體，已全部移除。
+- **移除 Dockerfile 中從未被讀取的 `SELENIUM_DRIVER_CHROME_OPTIONS` 環境變數**。
+- **移除未使用的 import 與套件**：`scraper.py` 的 `pandas`、`concurrent.futures`、`selenium.webdriver.chrome.options.Options`，以及 `requirements.txt` 的 `pandas`、`requests`、`python-dotenv`，都是裝了但從未用到的依賴，`pandas` 尤其是個偏重的套件，移除後可縮短 build 時間、降低記憶體用量。
+- **移除寫死的過時 User-Agent**（偽裝成 2021 年的 Chrome 91），改用 Chrome 自己真實回報的版本，避免瀏覽器版本與宣稱的 UA 不一致而被平台判定為可疑流量。
+- **移除寫死的 `--remote-debugging-port=9222`**：改交給 Selenium 自動配置，避免因為每次爬取都重開 Chrome（見下方記憶體修復）而發生連接埠衝突。
+- **`AppScraper` 改為延遲（lazy）初始化 WebDriver**：服務啟動時不再搶先開一顆 Chrome，因為原本那顆在第一次爬取時就會被重開邏輯立刻丟棄，等於白白佔用記憶體到第一個請求進來為止。
+- **修正 `main.py` 中一行過時的註解**，原本描述的是「共用單一 WebDriver」策略，但實際程式碼早已改成每次爬取前都重開瀏覽器（原因相反：避免共用導致記憶體累積觸發 OOM）。
+- **修正 iOS/Android 應用程式名稱相似度分數可能超過 100% 的問題**：`find_most_similar_ios_app()` 在計算完整字串相似度與關鍵字重疊相似度後，若命中長關鍵字還會額外加 0.2 分的加成，對完全相同的應用程式名稱（例如「IKEA台灣」對「IKEA台灣」）會算出 1.2，顯示成 `"120.00%"`。已將加成後的分數限制在 1.0（100%）以內。
+
+以上修改已在本地（以真實 App Store / Google Play 頁面結構重建的測試頁面）與線上 Render 服務（實際打 `/scrape/all` 抓取 IKEA 台灣 iOS + Android 頁面）驗證過，抓取結果與欄位皆正常。
+
+### 已知限制
+
+- 這個專案目前沒有自動化測試套件（CI），每次修改都仰賴手動重建測試頁面與人工驗證，之後如果要長期維護，建議補上針對選擇器抓取邏輯的自動化測試。
+- App Store / Google Play 的頁面結構屬於對方控制、會不定期變動，選擇器失效是長期會重複發生的風險，不是一次修好就永久穩定。
 
 ## 授權
 
