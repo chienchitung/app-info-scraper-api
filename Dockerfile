@@ -6,7 +6,6 @@ RUN apt-get update && apt-get install -y \
     wget \
     gnupg \
     unzip \
-    xvfb \
     curl \
     fonts-liberation \
     libasound2 \
@@ -48,19 +47,7 @@ COPY . .
 
 # 設定環境變數
 ENV PYTHONUNBUFFERED=1
-ENV DISPLAY=:99
 ENV CHROME_BIN=/usr/bin/google-chrome
-ENV SELENIUM_DRIVER_CHROME_OPTIONS="--no-sandbox --disable-dev-shm-usage --disable-gpu --headless --remote-debugging-port=9222 --disable-software-rasterizer --user-agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'"
-
-# 建立啟動虛擬顯示器的腳本
-RUN echo '#!/bin/bash\n\
-    if [ ! -e /tmp/.X99-lock ]; then\n\
-        Xvfb :99 -screen 0 1920x1080x24 -ac +extension GLX +render -noreset & \n\
-        while [ ! -e /tmp/.X99-lock ]; do\n\
-            sleep 0.1\n\
-        done\n\
-    fi' > /usr/local/bin/start-xvfb.sh \
-    && chmod +x /usr/local/bin/start-xvfb.sh
 
 # 開放連接埠
 EXPOSE 8000
@@ -69,5 +56,5 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
     CMD curl -f http://localhost:8000/health || exit 1
 
-# 啟動應用程式，啟動時啟用虛擬顯示器
-CMD ["/bin/bash", "-c", "/usr/local/bin/start-xvfb.sh && uvicorn main:app --host 0.0.0.0 --port 8000 --timeout-keep-alive 75"]
+# 啟動應用程式
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--timeout-keep-alive", "75"]

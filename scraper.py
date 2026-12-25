@@ -2,11 +2,8 @@ from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.chrome.service import Service
 from webdriver_manager.chrome import ChromeDriverManager
-import concurrent.futures
-import pandas as pd
 import re
 import json
 import time
@@ -69,7 +66,9 @@ class AppInfo(BaseModel):
 
 class AppScraper:
     def __init__(self):
-        self.setup_driver()
+        # 不在建構時就先開 Chrome：第一次爬取會呼叫 restart_driver() 自行建立，
+        # 提前開一顆只會在第一個請求進來時立刻被丟棄重開，純粹浪費記憶體
+        self.driver = None
 
     def setup_driver(self):
         chrome_options = webdriver.ChromeOptions()
@@ -85,11 +84,9 @@ class AppScraper:
         chrome_options.add_argument('--disable-software-rasterizer')
         chrome_options.add_argument('--disable-plugins')
         chrome_options.add_argument('--window-size=1920,1080')
-        chrome_options.add_argument('--remote-debugging-port=9222')  # 添加遠程調試端口
         chrome_options.add_argument('--lang=zh-TW')  # 添加語言設置
         chrome_options.add_argument('--accept-lang=zh-TW')
         chrome_options.page_load_strategy = 'eager'
-        chrome_options.add_argument('user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36')
 
         if os.environ.get('CHROME_BIN'):
             chrome_path = os.environ.get('CHROME_BIN')
