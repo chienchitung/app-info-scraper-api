@@ -506,7 +506,7 @@ class AppScraper:
 
             for keyword in android_keywords:
                 if len(keyword) > 3 and keyword in ios_name_clean:
-                    combined_similarity += 0.2
+                    combined_similarity = min(combined_similarity + 0.2, 1.0)
                     break
 
             if combined_similarity > highest_similarity and combined_similarity > 0.3:
