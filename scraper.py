@@ -10,6 +10,7 @@ import time
 from difflib import SequenceMatcher
 from typing import List, Dict, Optional
 from pydantic import BaseModel
+from store_details import android_details, ios_details
 import os
 import logging
 
@@ -46,6 +47,10 @@ class AppInfo(BaseModel):
     price: str
     icon_url: str
     update_date: Optional[str] = None
+    release_date: Optional[str] = None
+    description: Optional[str] = None
+    installs: Optional[str] = None
+    website: Optional[str] = None
     ios_similar_app: Optional[str] = None
     similarity: Optional[str] = None
 
@@ -60,6 +65,10 @@ class AppInfo(BaseModel):
             "price": self.price,
             "icon_url": self.icon_url,
             "update_date": self.update_date,
+            "release_date": self.release_date,
+            "description": self.description,
+            "installs": self.installs,
+            "website": self.website,
             "ios_similar_app": self.ios_similar_app,
             "similarity": self.similarity
         }
@@ -270,7 +279,8 @@ class AppScraper:
                     rating_count=rating_count,
                     price=price,
                     icon_url=icon_url,
-                    update_date=update_date
+                    update_date=update_date,
+                    **ios_details(url)
                 )
                 logger.info(f"iOS 應用程式爬取完成: {app_name}")
                 return app_info
@@ -464,7 +474,8 @@ class AppScraper:
                     rating_count=rating_count,
                     price=price,
                     icon_url=icon_url,
-                    update_date=update_date
+                    update_date=update_date,
+                    **android_details(self.driver.page_source, json_ld)
                 )
 
                 if ios_app_categories:
