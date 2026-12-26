@@ -222,9 +222,15 @@ curl -X POST http://localhost:8000/scrape/ios \
     "rating_count": "評分數量",
     "price": "價格",
     "icon_url": "圖示 URL",
-    "update_date": "更新日期"
+    "update_date": "更新日期",
+    "release_date": "上架日期（YYYY-MM-DD）",
+    "description": "商店上的 App 介紹",
+    "installs": "下載量，例如 10,000,000+（只有 Google Play 提供，iOS 為 null）",
+    "website": "開發商網站"
 }
 ```
+
+`/scrape/all` 的 `ios_urls` 與 `android_urls` 都是選填。App 只在其中一個商店上架時，省略另一個即可，不會去爬。
 
 ## 故障排除
 
@@ -256,6 +262,12 @@ curl -X POST http://localhost:8000/scrape/ios \
 
 ```bash
 python test_api.py
+```
+
+不需要瀏覽器的單元測試：
+
+```bash
+pytest test_store_details.py
 ```
 
 ## 更新紀錄

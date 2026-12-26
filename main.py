@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from typing import List, Dict
+from typing import List, Optional
 from pydantic import BaseModel
 from scraper import AppScraper, AppInfo
 import logging
@@ -61,8 +61,13 @@ class UrlList(BaseModel):
     urls: List[str]
 
 class UrlPair(BaseModel):
-    ios_urls: List[str]
-    android_urls: List[str]
+    # App 可能只在其中一個商店上架；沒有的商店可以省略、傳 null 或空字串，不會去爬
+    ios_urls: Optional[List[Optional[str]]] = None
+    android_urls: Optional[List[Optional[str]]] = None
+
+
+def given(urls: Optional[List[Optional[str]]]) -> List[str]:
+    return [url.strip() for url in urls or [] if url and url.strip()]
 
 @app.get("/")
 async def root():
@@ -134,7 +139,7 @@ async def scrape_all(urls: UrlPair):
         ios_categories = {}
 
         # 先爬取 iOS 應用程式
-        for url in urls.ios_urls:
+        for url in given(urls.ios_urls):
             try:
                 result = await run_scrape(scraper.scrape_ios_app, url)
                 if isinstance(result, AppInfo):
@@ -156,7 +161,7 @@ async def scrape_all(urls: UrlPair):
                 })
 
         # 再爬取 Android 應用程式
-        for url in urls.android_urls:
+        for url in given(urls.android_urls):
             try:
                 result = await run_scrape(scraper.scrape_android_app, url, ios_categories)
                 android_results.append(result.to_dict() if isinstance(result, AppInfo) else result)
